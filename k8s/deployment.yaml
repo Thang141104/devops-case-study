@@ -19,7 +19,10 @@ spec:
     spec:
       containers:
         - name: demo-app
-          image: demo-app:v1
+          image: demo-app:v2
+          envFrom:
+            - configMapRef:
+                name: demo-app-config
           ports:
             - containerPort: 3000
           readinessProbe:
