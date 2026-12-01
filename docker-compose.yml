@@ -4,15 +4,14 @@ services:
     container_name: registry
     ports: ["127.0.0.1:5001:5000"]
     networks: [default, kind]
-
   jenkins:
     image: jenkins/jenkins:lts-jdk21
     ports: ["127.0.0.1:8080:8080"]
     volumes: [jenkins_home:/var/jenkins_home]
-
   jenkins-agent:
     build: ./jenkins/agent
     user: root
+    restart: unless-stopped
     environment:
       JENKINS_URL: http://jenkins:8080
       JENKINS_AGENT_NAME: docker-agent
@@ -22,10 +21,29 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     networks: [default, kind]
+  demo-app:
+    build: ./app
+    ports: ["127.0.0.1:3000:3000"]
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    ports: ["127.0.0.1:9090:9090"]
+    volumes: ["./monitoring:/etc/prometheus:ro"]
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    volumes: ["./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro"]
+  webhook:
+    image: node:22-alpine
+    command: ["node", "/srv/webhook.js"]
+    volumes: ["./monitoring/webhook.js:/srv/webhook.js:ro"]
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+  grafana:
+    image: grafana/grafana:11.2.0
+    ports: ["127.0.0.1:3001:3000"]
+    volumes: ["./monitoring/grafana/datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro"]
 
 networks:
   kind:
     external: true
-
 volumes:
   jenkins_home:
